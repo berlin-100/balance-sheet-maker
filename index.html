@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Financial Statement Maker</title>
+  <style>
+    /* VARIABLES */
+    :root{
+        --accent: #0284c7; /* Accent color is blue */
+        --muted: #6b7280; /* Gray-500 */
+        --paper: #ffffff;
+        --bg: #f3f4f6; /* Light Gray */
+    }
+    
+    /* BASE STYLES - Mobile First */
+    body{
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        background: var(--bg);
+        margin: 0;
+        color: #1f2937;
+    }
+    .wrap{
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 16px;
+        display: block; 
+    }
+    .card{
+        background: var(--paper);
+        border-radius: 4px;
+           overflow: hidden;
+    }
+    header{
+        padding: 16px 20px;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background-color: #f9fafb;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    header h1{
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--accent);
+    }
+    .muted{
+        color: var(--muted);
+        font-size: 14px;
+    }
+    .main{
+        display: flex;
+        gap: 20px;
+        padding: 20px;
+        flex-direction: column; /* Vertical stacking for panels */
+    }
+    .panel{
+        flex: 1;
+        background: #fff;
+        padding: 16px;
+        border-radius: 8px;
+        border: 1px solid #d1d5db;
+    }
+    .side-by-side-container {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap; /* Allows stacking on small screens */
+    }
+    .side-by-side-container > div {
+        flex: 1;
+        min-width: 300px; /* Ensures readability on smaller viewports */
+    }
+    label{
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        color: #374151;
+        margin-bottom: 4px;
+        margin-top: 10px;
+    }
+    input[type=text], input[type=number], input[type=date], input[type=password], select {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 14px;
+        box-sizing: border-box;
+        transition: border-color 0.2s;
+        text-align: right;
+    }
+    input[readonly] {
+        background-color: #f3f4f6;
+        cursor: not-allowed;
+        color: #374151;
+        font-weight: 500;
+    }
+    select, input[type=date] {
+        text-align: left;
+    }
+    input:focus, select:focus {
+        border-color: var(--accent);
+        outline: none;
+        box-shadow: 0 0 0 2px #d1fae5;
+    }
+    .text-left { text-align: left !important; }
+
+    .hrow{
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+        align-items: center;
+    }
+    .hrow > *{
+        flex: 1;
+    }
+    .btn{
+        background: var(--accent);
+        color: #fff;
+        border: 0;
+        padding: 10px 14px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background-color 0.2s;
+    }
+    .btn:hover{
+        background-color: #0369a1; 
+    }
+    .btn.ghost{
+        background: #fff;
+        border: 1px solid #d1d5db;
+        color: #374151;
+    }
+    .btn.ghost:hover{ background: #f3f4f6; }
+    
+    .list{
+        max-height: 180px;
+        overflow-y: auto;
+        margin-top: 12px;
+        padding-right: 4px;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+    }
+    .row{
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 8px;
+        padding: 4px 0;
+        border-bottom: 1px dashed #f3f4f6;
+    }
+    .row input[type=text]{ flex: 2; padding: 6px 8px; text-align: left !important; }
+    .row input[type=number]{ flex: 1; padding: 6px 8px; min-width: 80px; }
+    .row button{ padding: 6px 10px; border-radius: 6px; border: 1px solid #ef4444; background: #fef2f2; color: #dc2626; cursor: pointer; font-weight: 600; }
+    .summary-total { margin-top: 12px; font-weight: 700; padding: 8px; background-color: #f3f4f6; border-radius: 4px; display: flex; justify-content: space-between; }
+
+    /* PREVIEW AND PRINT STYLES */
+    .preview-area{ padding: 20px; border-top: 1px solid #e5e7eb; background: #fafafa; }
+    .sheet{ max-width: 900px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .center{ text-align: center; }
+    .address{ font-size: 13px; color: #4b5563; margin-bottom: 16px; }
+    .two-col{ display: flex; gap: 20px; margin-top: 18px; }
+    #totals-section .two-col { margin-top: 0 !important; }
+    .col{ flex: 1; }
+    table{ width: 100%; border-collapse: collapse; border: none; }
+    
+    th{ background: #fff; text-align: left; font-weight: 700; color: #1f2937; padding: 8px 0px; font-size: 14px; border-bottom: 2px solid #1f2937; }
+    /* Balance Sheet Table Column Widths */
+    #p_liabilities th:nth-child(1) { width: 50%; }
+    #p_liabilities th:nth-child(2) { width: 25%; }
+    #p_liabilities th:nth-child(3) { width: 25%; }
+    #p_assets th:nth-child(1) { width: 70%; }
+    #p_assets th:nth-child(2) { width: 30%; }
+
+    td{ padding: 3px 0px; font-size: 14px; border: none; }
+    .right{ text-align: right; }
+    .bold{ font-weight: 700; }
+    .sub-head { font-weight: 700; padding-top: 12px !important; padding-bottom: 2px !important; border-bottom: 1px solid #1f2937 !important; font-size: 14px; text-align: left !important; }
+    .capital-calc-line { font-weight: 500; padding-top: 4px !important; padding-bottom: 0px !important; border-bottom: 1px solid #1f2937; text-align: right; }
+    .capital-line-amount-inner { text-align: right; border-top: 1px solid #1f2937; font-weight: 700; padding-top: 4px !important; }
+    .capital-line-amount-outer { text-align: right; font-weight: 700; padding-top: 4px !important; }
+    .tot td{ font-weight: 700; padding-top: 10px !important; }
+    #p_liabilities_total .tot td:last-child, #p_assets_total .tot td:last-child{ border-bottom: 3px double #1f2937 !important; }
+    .tally-fail { background-color: #fffbe6; color: #92400e; font-weight: 700; padding: 10px; margin-top: 10px; border-radius: 4px; text-align: center; border: 1px solid #fcd34d; }
+    .prepared{ margin-top: 16px; color: var(--muted); font-size: 13px; text-align: -webkit-center; padding-right: 10px; }
+    .signature{ margin-top: 30px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 10px; }
+    .sig-left{ font-size: 13px; color: var(--muted); }
+    .sig-right{ font-weight: 700; text-align: center; min-width: 150px; border-top: 1px solid #9ca3af; padding-top: 5px; }
+    .inner-amount { text-align: right;  }
+    .outer-amount { text-align: right; }
+
+    /* P&L SPECIFIC STYLES - Set for 3 Columns (Particulars, Inner Amount, Outer Amount) for proper sub-totaling */
+    #pnl_preview .pnl-table th:nth-child(1) { width: 50%; } 
+    #pnl_preview .pnl-table th:nth-child(2) { width: 25%; display: table-cell; } /* Inner Amount Visible */
+    #pnl_preview .pnl-table th:nth-child(3) { width: 25%; display: table-cell; } /* Outer Amount Visible */
+    
+    /* Ensure rows display all 3 columns as needed for inner/outer values */
+    #pnl_preview .pnl-table td:nth-child(2) { display: table-cell; text-align: right; padding-right: 0px; } 
+    #pnl_preview .pnl-table td:nth-child(3) { display: table-cell; text-align: right; padding-right: 0px; } 
+    
+    /* Custom style for the expenses total line to match the image format (single line below items) */
+    .expenses-total-line { 
+        font-weight: 500; 
+        padding-top: 4px !important; 
+        padding-bottom: 0px !important; 
+         
+        text-align: right; 
+    }
+    
+    #pnl_preview .total-row td { font-weight: 700; border-top: 2px solid #1f2937; padding-top: 5px !important; }
+    #pnl_preview .total-row td:nth-last-child(1){ border-bottom: 3px double #1f2937 !important; }
+    #pnl_preview .pnl-sub-head { font-weight: 700; padding-top: 15px !important; }
+
+    /* Fix totals section to 3 columns */
+    #pnl-totals-section table td:nth-child(1) { width: 50%; }
+    #pnl-totals-section table td:nth-child(2) { width: 25%; }
+    #pnl-totals-section table td:nth-child(3) { width: 25%; }
+
+    /* PRINT STYLES */
+    @media print{
+      body{ background: #fff; padding: 0; margin: 0; }
+      #login-overlay, .card header, .card .main, .actions-panel { display: none !important; }
+      .wrap{ padding: 0; margin: 0; max-width: none; display: block !important; }
+      .preview-area{ padding: 0; background: #fff; border-top: none; }
+      .sheet{ box-shadow: none; border-radius: 0; max-width: none; padding: 20px; page-break-after: always; }
+      #preview { page-break-after: avoid; }
+      header{ position: static !important; } /* Unfix header for printing */
+      
+      th, td, .sub-head, .tot, .sig-left, .prepared { 
+        color: #1f2937 !important;
+        -webkit-print-color-adjust: exact;
+        color-adjust: exact;
+      }
+      .sig-right { margin-left: auto; }
+      @page { margin: 0.5cm; }
+
+      /* Ensure 3-column layout is kept for P&L in print for inner/outer amounts */
+      #pnl_preview .pnl-table th:nth-child(1) { width: 50%; } 
+      #pnl_preview .pnl-table th:nth-child(2) { width: 25%; display: table-cell !important; } 
+      #pnl_preview .pnl-table th:nth-child(3) { width: 25%; display: table-cell !important; } 
+      #pnl_preview .pnl-table td:nth-child(2) { display: table-cell !important; } 
+      #pnl_preview .pnl-table td:nth-child(3) { display: table-cell !important; } 
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <h1>Financial Statement Utility</h1>
+        <div class="muted">Balance Sheet & P&L by Berlin</div>
+        <div style="margin-left:auto" class="footer-actions">
+          <button class="btn" id="renderBtn">Generate Statements</button>
+          <button class="btn" id="printBtn">Print / Save as PDF</button>
+          <button class="btn ghost" id="clearBtn">Clear / Reset Data</button>
+        </div>
+      </header>
+      <div class="main actions-panel">
+        
+        <div class="panel">
+          <h3 style="margin-top:0; font-size:16px; font-weight: 600;">I. Firm Details</h3>
+          <label for="statementDate">Statement Date (for signature)</label>
+          <input type="date" id="statementDate" class="text-left">
+          <label for="firm">Firm Name</label>
+          <input id="firm" type="text" class="text-left" value="M/S MAHESHWARI FERTILIZERS">
+          <label for="proprietorName">Proprietor's Name</label>
+          <input id="proprietorName" type="text" class="text-left" value="RAJENDRA PRASAD MAHESHWARI">
+          <label for="address">Address / Location</label>
+          <input id="address" type="text" class="text-left" value="VILLAGE AND POST BANKEYGANJ GRANT NO 10, LAKHIMPUR KHERI">
+          <div class="hrow">
+            <div style="flex:2;">
+                <label for="title">Statement Type</label>
+                <select id="title">
+                    <option value="AUDITED">AUDITED</option>
+                    <option value="PROVISIONAL" selected>PROVISIONAL</option>
+                    <option value="ESTIMATED">ESTIMATED</option>
+                    <option value="PROJECTED">PROJECTED</option>
+                </select>
+            </div>
+            <div style="flex:1;">
+                <label for="year">Financial Year End</label>
+                <select id="year">
+                    <option value="2025" selected>2025</option>
+                    <option value="2026">2026</option>
+                    <option value="2027">2027</option>
+                    <option value="2028">2028</option>
+                    <option value="2029">2029</option>
+                </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+            <h3 style="margin-top:0; font-size:16px; font-weight: 600;">II. Balance Sheet Data</h3>
+            <div class="side-by-side-container">
+                <div class="liabilities-column">
+                    <h4 style="margin-top:15px; font-size:15px; font-weight: 600;">A. Liabilities</h4>
+                    <h5 style="margin-top:10px; font-size:14px; font-weight: 600;">Proprietor's Capital Account</h5>
+                    <div class="hrow">
+                        <label style="flex:2;">Opening Capital</label>
+                        <input type="number" id="opCapital" value="6257314.00">
+                    </div>
+                    <div class="hrow">
+                        <label style="flex:2;">Less: Withdrawals</label>
+                        <input type="number" id="withdrawals" value="738000.00">
+                    </div>
+                    <div class="summary-total" style="background-color: #fef3c7;">
+                        <span>Add: Net Profit</span>
+                        <span id="calculatedProfitDisplay">0</span>
+                    </div>
+                    <div class="summary-total">
+                        <span>Closing Capital</span>
+                        <span id="calcCapital">0</span>
+                    </div>
+                    
+                    <h5 style="margin-top:20px; font-size:14px; font-weight: 600;">Other Loans / Liabilities</h5>
+                    <div class="hrow">
+                        <input id="liName" type="text" class="text-left" placeholder="Liability Name" list="liability-suggestions">
+                        <datalist id="liability-suggestions">
+                            <option value="Bank Limit (Secured Loan)"></option>
+                            <option value="Unsecured Loan"></option>
+                            <option value="Sundry Creditors"></option>
+                            <option value="Duties & Taxes"></option>
+                        </datalist>
+                        <input id="liAmt" type="number" placeholder="Amount">
+                        <button id="addLi" class="btn" style="flex:none; width: 60px;">Add</button>
+                    </div>
+                    <div class="list" id="liList" aria-live="polite"></div>
+                    <div class="summary-total">
+                        <span>Total Other Liabilities</span>
+                        <span id="liTotal">0</span>
+                    </div>
+                </div>
+                <div class="assets-column">
+                    <h4 style="margin-top:15px; font-size:15px; font-weight: 600;">B. Assets</h4>
+                    <label style="margin-top:18px">Fixed Assets — Add Item</label>
+                    <div class="hrow">
+                        <input id="faName" type="text" class="text-left" placeholder="Asset Name" list="fixed-asset-suggestions">
+                        <datalist id="fixed-asset-suggestions">
+                            <option value="Plant & Machinery"></option>
+                            <option value="Furniture & Fixtures"></option>
+                            <option value="Land & Building"></option>
+                            <option value="Vehicles"></option>
+                        </datalist>
+                        <input id="faAmt" type="number" placeholder="Amount">
+                        <button id="addFa" class="btn" style="flex:none; width: 60px;">Add</button>
+                    </div>
+                    <div class="list" id="faList"></div>
+                    <div class="summary-total">
+                        <span>Total Fixed Assets</span>
+                        <span id="faTotal">0</span>
+                    </div>
+                    
+                    <h5 style="margin-top:20px; font-size:14px; font-weight: 600;">Current Assets</h5>
+                    <div class="hrow">
+                        <label style="flex:2;">Stock-in-hand (At Cost)</label>
+                        <input type="number" id="stockInHand" value="6756450.00">
+                    </div>
+
+                    <label style="margin-top:16px">Other Current Assets — Add Item</label>
+                    <div class="hrow">
+                        <input id="caName" type="text" class="text-left" placeholder="Asset Name" list="current-asset-suggestions">
+                         <datalist id="current-asset-suggestions">
+                            <option value="Sundry Debtors/Advances"></option>
+                            <option value="Cash & Bank Balances"></option>
+                            <option value="Loans & Advances (Asset)"></option>
+                        </datalist>
+                        <input id="caAmt" type="number" placeholder="Amount">
+                        <button id="addCa" class="btn" style="flex:none; width: 60px;">Add</button>
+                    </div>
+                    <div class="list" id="caList"></div>
+                    <div class="summary-total">
+                        <span>Total Current Assets</span>
+                        <span id="caTotal">0</span>
+                    </div>
+                    <div class="summary-total" style="background-color: #d1fae5; margin-top: 16px;">
+                        <span>GRAND TOTAL Assets</span>
+                        <span id="assetTotal">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3 style="margin-top:0; font-size:16px; font-weight: 600;">III. Profit & Loss Data</h3>
+            <div class="side-by-side-container">
+                <div>
+                    <h4 style="margin-top:15px; font-size:15px; font-weight: 600;">A. Trading Account Items</h4>
+                    <label for="openingStock">Opening Stock</label>
+                    <input type="number" id="openingStock" value="4320232.00">
+                    <label for="purchases">Purchases & Expenses Thereon</label>
+                    <input type="number" id="purchases" value="10296400.00">
+                    <label for="sales">Sales</label>
+                    <input type="number" id="sales" value="9067815.00">
+                     <label for="closingStockDisplay">Closing Stock (from Balance Sheet)</label>
+                    <input type="text" id="closingStockDisplay" readonly>
+                    <div class="summary-total" style="background-color: #d1fae5; margin-top: 10px;">
+                        <span>Gross Profit (Calculated)</span>
+                        <span id="grossProfitSummary">0</span>
+                    </div>
+                </div>
+                <div>
+                    <h4 style="margin-top:15px; font-size:15px; font-weight: 600;">B. Indirect Expenses</h4>
+                     <div class="hrow">
+                        <input id="ieName" type="text" class="text-left" placeholder="Expense Name" list="expense-suggestions">
+                        <datalist id="expense-suggestions">
+                           <option value="Salaries"></option><option value="Bank Interest & Charges"></option><option value="Telephone Expenses"></option><option value="Business Development"></option><option value="Accounting Charges"></option><option value="Travelling Expenses"></option><option value="Insurance Expenses"></option><option value="Shop Expenses"></option><option value="Misc. Expenses"></option>
+                        </datalist>
+                        <input id="ieAmt" type="number" placeholder="Amount">
+                        <button id="addIe" class="btn" style="flex:none; width: 60px;">Add</button>
+                    </div>
+                    <div class="list" id="ieList"></div>
+                    <label for="depreciation">Depreciation for the year</label>
+                    <input type="number" id="depreciation" value="154544.00">
+                    <div class="summary-total">
+                        <span>Total Indirect Expenses</span>
+                        <span id="ieTotal">0</span>
+                    </div>
+                    <div class="summary-total" style="background-color: #fef3c7; margin-top: 16px;">
+                        <span>Net Profit for the Year (Calculated)</span>
+                        <span id="netProfitSummary">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+      </div>
+
+      <div class="preview-area">
+        <div id="pnl_preview" class="sheet" style="margin-bottom: 20px;">
+          </div>
+
+        <div id="preview" class="sheet">
+          </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ** FINANCIAL STATEMENT SCRIPT **
+  const liabilities = [], fixedAssets = [], currentAssets = [], indirectExpenses = [];
+  window.calculatedNetProfit = 0;
+
+  function formatAmount(x) { x = Number(x) || 0; return x.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function escapeHtml(s){ return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  const getVal = (id) => parseFloat(document.getElementById(id)?.value) || 0;
+
+  // DOM Elements
+  const liListEl = document.getElementById('liList'), faListEl = document.getElementById('faList'), caListEl = document.getElementById('caList'), ieListEl = document.getElementById('ieList');
+  const liTotalEl = document.getElementById('liTotal'), faTotalEl = document.getElementById('faTotal'), caTotalEl = document.getElementById('caTotal'), ieTotalEl = document.getElementById('ieTotal');
+  const assetTotalEl = document.getElementById('assetTotal'), calcCapitalEl = document.getElementById('calcCapital');
+  const netProfitSummaryEl = document.getElementById('netProfitSummary'), grossProfitSummaryEl = document.getElementById('grossProfitSummary'), calculatedProfitDisplayEl = document.getElementById('calculatedProfitDisplay');
+  const closingStockDisplayEl = document.getElementById('closingStockDisplay');
+
+  function calculatePnL() {
+      const closingStock = getVal('stockInHand');
+      closingStockDisplayEl.value = formatAmount(closingStock); 
+
+      const openingStock = getVal('openingStock'), purchases = getVal('purchases'), sales = getVal('sales');
+      const depreciation = getVal('depreciation');
+      const totalOtherIndirectExpenses = indirectExpenses.reduce((s, i) => s + Number(i.amount || 0), 0);
+      const totalIndirectExpenses = totalOtherIndirectExpenses + depreciation; // Total of all indirect expenses
+      
+      const grossProfit = (sales + closingStock) - (openingStock + purchases);
+      const netProfit = grossProfit - totalIndirectExpenses;
+      
+      grossProfitSummaryEl.textContent = formatAmount(grossProfit);
+      ieTotalEl.textContent = formatAmount(totalIndirectExpenses);
+      netProfitSummaryEl.textContent = formatAmount(netProfit);
+      calculatedProfitDisplayEl.textContent = formatAmount(netProfit);
+      
+      window.calculatedNetProfit = netProfit;
+      updateTotals(); 
+  }
+
+  function updateTotals(){
+    const opCapital = getVal('opCapital'), withdrawals = getVal('withdrawals');
+    const profit = window.calculatedNetProfit || 0; 
+    const closingCapital = opCapital + profit - withdrawals; 
+    calcCapitalEl.textContent = formatAmount(closingCapital);
+    
+    const liTotal = liabilities.reduce((s,i)=>s + Number(i.amount || 0), 0);
+    liTotalEl.textContent = formatAmount(liTotal);
+    
+    const faTotal = fixedAssets.reduce((s,i)=>s + Number(i.amount || 0), 0);
+    const closingStock = getVal('stockInHand');
+    const otherCaTotal = currentAssets.reduce((s,i)=>s + Number(i.amount || 0), 0);
+    const totalCurrentAssets = otherCaTotal + closingStock;
+
+    assetTotalEl.textContent = formatAmount(faTotal + totalCurrentAssets);
+    faTotalEl.textContent = formatAmount(faTotal);
+    caTotalEl.textContent = formatAmount(totalCurrentAssets);
+  }
+
+  function renderLists(){
+    updateTotals();
+    const render = (el, arr, typePrefix) => {
+        el.innerHTML = '';
+        arr.forEach((it, idx) => { el.innerHTML += `<div class="row"><input type="text" class="text-left" value="${escapeHtml(it.name)}" data-idx="${idx}" data-type="${typePrefix}-name"><input type="number" value="${it.amount}" data-idx="${idx}" data-type="${typePrefix}-amt"><button data-idx="${idx}" data-action="del-${typePrefix}">✕</button></div>`; });
+    };
+    render(liListEl, liabilities, 'li');
+    render(faListEl, fixedAssets, 'fa');
+    render(caListEl, currentAssets, 'ca');
+    render(ieListEl, indirectExpenses, 'ie');
+  }
+  
+  // EVENT LISTENERS
+  document.getElementById('addLi').addEventListener('click', ()=>{ const name = document.getElementById('liName').value.trim(), amt = getVal('liAmt'); if (name) { liabilities.push({name, amount: amt}); document.getElementById('liName').value='';document.getElementById('liAmt').value=''; renderLists(); } });
+  document.getElementById('addFa').addEventListener('click', ()=>{ const name = document.getElementById('faName').value.trim(), amt = getVal('faAmt'); if (name) { fixedAssets.push({name, amount: amt}); document.getElementById('faName').value='';document.getElementById('faAmt').value=''; renderLists(); } });
+  document.getElementById('addCa').addEventListener('click', ()=>{ const name = document.getElementById('caName').value.trim(), amt = getVal('caAmt'); if (name) { currentAssets.push({name, amount: amt}); document.getElementById('caName').value='';document.getElementById('caAmt').value=''; renderLists(); } });
+  document.getElementById('addIe').addEventListener('click', ()=>{ const name = document.getElementById('ieName').value.trim(), amt = getVal('ieAmt'); if (name) { indirectExpenses.push({name, amount: amt}); document.getElementById('ieName').value='';document.getElementById('ieAmt').value=''; calculatePnL(); renderLists(); } });
+
+  document.addEventListener('input', (e)=>{ 
+    const t = e.target; 
+    if (['opCapital', 'withdrawals', 'openingStock', 'purchases', 'sales', 'stockInHand', 'depreciation'].includes(t.id)) { calculatePnL(); return; } 
+    if(!t.dataset.type) return; 
+    
+    const idx=Number(t.dataset.idx), val=t.value; 
+    const arrMap = { li: liabilities, fa: fixedAssets, ca: currentAssets, ie: indirectExpenses };
+    const typePrefix = t.dataset.type.split('-')[0];
+    const field = t.dataset.type.split('-')[1];
+
+    if (arrMap[typePrefix] && arrMap[typePrefix][idx]) {
+        arrMap[typePrefix][idx][field] = (field === 'name') ? val : Number(val) || 0;
+        (typePrefix === 'ie') ? calculatePnL() : updateTotals();
+    }
+  });
+
+  document.addEventListener('click', (e)=>{ 
+      if (!e.target.dataset.action) return;
+      const action = e.target.dataset.action;
+      const idx = Number(e.target.dataset.idx);
+      const arrMap = { 'del-li': liabilities, 'del-fa': fixedAssets, 'del-ca': currentAssets, 'del-ie': indirectExpenses };
+      if (arrMap[action]) {
+          arrMap[action].splice(idx, 1);
+          renderLists();
+          (action === 'del-ie' || action === 'del-ca') ? calculatePnL() : updateTotals();
+      }
+  });
+  
+  function renderPnLSheet() {
+      const propName = document.getElementById('proprietorName').value || 'PROPRIETOR NAME';
+      const place = document.getElementById('address').value.split(',')[0].trim();
+      let selectedDate = document.getElementById('statementDate').value;
+      const dateText = selectedDate ? selectedDate.split('-').reverse().join('/') : new Date().toLocaleDateString('en-GB');
+      const titlePrefix = document.getElementById('title').value.toUpperCase();
+      const year = document.getElementById('year').value;
+
+      const closingStock = getVal('stockInHand');
+      const openingStock = getVal('openingStock'), purchases = getVal('purchases'), sales = getVal('sales');
+      const depreciation = getVal('depreciation');
+      const totalOtherIndirectExpenses = indirectExpenses.reduce((s, i) => s + i.amount, 0);
+      const totalIndirectExpenses = totalOtherIndirectExpenses + depreciation; // Total of all indirect expenses
+
+      const grossProfit = (sales + closingStock) - (openingStock + purchases);
+      const netProfit = grossProfit - totalIndirectExpenses;
+      
+      const tradingDebitTotal = openingStock + purchases + (grossProfit > 0 ? grossProfit : 0);
+      const tradingCreditTotal = sales + closingStock + (grossProfit < 0 ? Math.abs(grossProfit) : 0);
+      const profitDebitTotal = (grossProfit < 0 ? Math.abs(grossProfit) : 0) + totalOtherIndirectExpenses + depreciation + (netProfit > 0 ? netProfit : 0);
+      const profitCreditTotal = (grossProfit > 0 ? grossProfit : 0) + (netProfit < 0 ? Math.abs(netProfit) : 0);
+
+      // DEBIT SIDE HTML - Set for 3 Columns (Particulars, Inner Amount, Outer Amount)
+      let debitHtml = `<tr><td>To Opening Stock</td><td></td><td class="outer-amount">${formatAmount(openingStock)}</td></tr>`;
+      debitHtml += `<tr><td>To Purchases & Exp.</td><td></td><td class="outer-amount">${formatAmount(purchases)}</td></tr>`;
+      
+      if (grossProfit >= 0) {
+        // Gross Profit is listed in the Outer Column
+        debitHtml += `<tr><td class="bold">GROSS PROFIT CARRIED DOWN</td><td></td><td class="outer-amount bold">${formatAmount(grossProfit)}</td></tr>`;
+      }
+      // Trading Total
+      debitHtml += `<tr class="total-row"><td>TOTAL (Rs.)</td><td></td><td class="right">${formatAmount(tradingDebitTotal)}</td></tr>`;
+      
+      // P&L Account Debit (Below Trading Total)
+      if (grossProfit < 0) {
+        debitHtml += `<tr><td class="bold pnl-sub-head">To Gross Loss b/d</td><td></td><td class="outer-amount bold">${formatAmount(Math.abs(grossProfit))}</td></tr>`;
+      }
+      
+      // Add EXPENSES Title
+      if (indirectExpenses.length > 0 || depreciation > 0) {
+          debitHtml += `<tr><td class="sub-head" colspan="3" style="padding-top: 15px !important; border-bottom: none !important;">EXPENSES:</td></tr>`;
+      }
+
+      // List Expenses in INNER Column
+      indirectExpenses.forEach(exp => { 
+          debitHtml += `<tr><td style="padding-left: 10px;">${escapeHtml(exp.name)}</td><td class="inner-amount">${formatAmount(exp.amount)}</td><td></td></tr>`; 
+      });
+      
+      // Sub-Total of Other Indirect Expenses (Line below last expense, amount in OUTER column)
+      if (totalOtherIndirectExpenses > 0) {
+          // Changed location of total to OUTER COLUMN as requested
+          debitHtml += `<tr style="border-top: 1px black solid;"><td class="bold expenses-total-line"></td><td></td><td class="expenses-total-line right">${formatAmount(totalOtherIndirectExpenses)}</td></tr>`;
+      }
+      
+      // Depreciation (In Outer Column)
+      if (depreciation > 0) {
+          debitHtml += `<tr><td style="padding-left: 10px;">Depreciation for the year</td><td></td><td class="outer-amount">${formatAmount(depreciation)}</td></tr>`;
+      }
+      
+      // Net Profit (In Outer Column)
+      if (netProfit >= 0) {
+        debitHtml += `<tr><td class="bold sub-head" colspan="2" style="padding-left: 0px; border-bottom: none !important;">NET PROFIT TRANSFERRED TO PROPRIETOR'S CAPITAL ACCOUNT:</td><td class="outer-amount"></td></tr>`;
+        debitHtml += `<tr><td style="padding-left: 10px;">${propName.toUpperCase()}</td><td></td><td class="outer-amount bold">${formatAmount(netProfit)}</td></tr>`;
+      }
+
+      // CREDIT SIDE HTML - Set for 3 Columns (Particulars, Inner Amount, Outer Amount)
+     let creditHtml = '';
+      creditHtml += `<tr><td>By Sales</td><td></td><td class="outer-amount">${formatAmount(sales)}</td></tr>`;
+      creditHtml += `<tr><td>By Closing Stock</td><td></td><td class="outer-amount">${formatAmount(closingStock)}</td></tr>`;
+      if (grossProfit < 0) {
+        creditHtml += `<tr><td class="bold">GROSS LOSS C/D</td><td></td><td class="outer-amount bold">${formatAmount(Math.abs(grossProfit))}</td></tr>`;
+      } else {
+        creditHtml += `<tr><td>&nbsp;</td><td></td><td></td></tr>`;
+      }
+      // Trading Total
+      creditHtml += `<tr class="total-row"><td>TOTAL (Rs.)</td><td></td><td class="right">${formatAmount(tradingCreditTotal)}</td></tr>`;
+      
+      // P&L Account Credit (Below Trading Total)
+      if (grossProfit >= 0) {
+        creditHtml += `<tr><td class="bold pnl-sub-head">By Gross Profit b/d</td><td></td><td class="outer-amount bold">${formatAmount(grossProfit)}</td></tr>`;
+      } else {
+        // Spacer to align P&L section totals
+         creditHtml += `<tr><td class="pnl-sub-head" colspan="3">&nbsp;</td></tr>`; 
+      }
+      
+      // Placeholder for Indirect Incomes 
+      creditHtml += `<tr><td>&nbsp;</td><td></td><td></td></tr>`; 
+      
+      if (netProfit < 0) {
+        creditHtml += `<tr><td class="bold">By Net Loss (transferred to Capital A/c)</td><td></td><td class="outer-amount bold">${formatAmount(Math.abs(netProfit))}</td></tr>`;
+      }
+      
+      const pnlContainer = document.getElementById('pnl_preview');
+      pnlContainer.innerHTML = `
+        <div class="center">
+          <h2 style="margin:0;font-size:1.5rem;">${escapeHtml(document.getElementById('firm').value.toUpperCase())}</h2>
+          <div class="address">${escapeHtml(document.getElementById('address').value)}</div>
+          <div style="font-weight:700;margin-bottom:16px;font-size:1.2rem;">${titlePrefix} TRADING AND PROFIT & LOSS ACCOUNT FOR THE YEAR ENDED MARCH 31, ${year}</div>
+        </div>
+        <div id="pnlTallyNote" class="tally-fail" style="display:none; margin-bottom: 15px;"></div>
+        <div class="two-col">
+          <div class="col">
+            <table class="pnl-table">
+              <thead><tr><th>PARTICULARS</th><th class="right">AMOUNT(Rs.)</th><th class="right">AMOUNT(Rs.)</th></tr></thead>
+              <tbody>${debitHtml}</tbody>
+            </table>
+          </div>
+          <div class="col">
+            <table class="pnl-table">
+              <thead><tr><th>PARTICULARS</th><th class="right">AMOUNT(Rs.)</th><th class="right">AMOUNT(Rs.)</th></tr></thead>
+              <tbody>${creditHtml}</tbody>
+            </table>
+          </div>
+        </div>
+        <div id="pnl-totals-section" style="border-top: 2px solid #1f2937; margin-top: 5px; padding-top: 0px;">
+           <div class="two-col">
+              <div class="col">
+                  <table><tbody><tr class="tot"><td class="bold" style="width:50%;">TOTAL (Rs.)</td><td class="outer-amount" style="width:25%;"></td><td class="outer-amount" style="width:25%;">${formatAmount(profitDebitTotal)}</td></tr></tbody></table>
+              </div>
+              <div class="col">
+                  <table><tbody><tr class="tot"><td class="bold" style="width:50%;">TOTAL (Rs.)</td><td class="outer-amount" style="width:25%;"></td><td class="outer-amount" style="width:25%;">${formatAmount(profitCreditTotal)}</td></tr></tbody></table>
+              </div>
+            </div>
+        </div>
+        <div class="prepared">Prepared on the basis of information & explanations provided by the proprietor of the firm.<br>Regarding accuracy of data, it is the sole responsibility of the proprietor.</div>
+        <div class="signature">
+            <div class="sig-left">
+              <div>PLACE: <span id="p_place_pnl">${place.toUpperCase()}</span></div>
+              <div>DATE: <span id="p_date_pnl">${dateText}</span></div>
+            </div>
+            <div class="sig-right"><span style="font-size:11px; font-weight: 500;">(For Signature)</span><br>PROPRIETOR<br><span>${propName.toUpperCase()}</span></div>
+        </div>
+        `;
+        
+        const pnlTallyNote = document.getElementById('pnlTallyNote');
+        const diff1 = Math.abs(tradingDebitTotal - tradingCreditTotal);
+        const diff2 = Math.abs(profitDebitTotal - profitCreditTotal);
+        if (diff1 > 1 || diff2 > 1) {
+            pnlTallyNote.style.display = 'block';
+            pnlTallyNote.textContent = `!! WARNING: P&L ACCOUNT DOES NOT TALLY. Trading Diff: ${formatAmount(diff1)}, P&L Diff: ${formatAmount(diff2)} !!`;
+        } else {
+            pnlTallyNote.style.display = 'none';
+        }
+  }
+
+  function renderBalanceSheet() {
+      const bsContainer = document.getElementById('preview');
+      const propName = document.getElementById('proprietorName').value || 'PROPRIETOR NAME';
+      const place = document.getElementById('address').value.split(',')[0].trim();
+      let selectedDate = document.getElementById('statementDate').value;
+      const dateText = selectedDate ? selectedDate.split('-').reverse().join('/') : new Date().toLocaleDateString('en-GB');
+      const titlePrefix = document.getElementById('title').value.toUpperCase();
+      const year = document.getElementById('year').value;
+      
+      const opCapital=getVal('opCapital'), withdrawals=getVal('withdrawals'), closingStock = getVal('stockInHand');
+      const netProfit = window.calculatedNetProfit;
+      const closingCapital = opCapital + netProfit - withdrawals;
+      const otherLiabilitiesTotal = liabilities.reduce((s,i)=>s + Number(i.amount || 0), 0);
+      const liTotal = closingCapital + otherLiabilitiesTotal;
+      const faTotal = fixedAssets.reduce((s,i)=>s + Number(i.amount || 0), 0);
+      const otherCaTotal = currentAssets.reduce((s,i)=>s + Number(i.amount || 0), 0);
+      const assetTotal = faTotal + otherCaTotal + closingStock;
+      
+      let liHtml = `<tr><td class="sub-head" colspan="3">PROPRIETOR'S CAPITAL: ${propName.toUpperCase()}</td></tr>`;
+      liHtml += `<tr><td style="padding-left: 10px;">OPENING CAPITAL</td><td class="inner-amount">${formatAmount(opCapital)}</td><td></td></tr>`;
+      liHtml += `<tr><td style="padding-left: 10px;">ADD: Net Profit for the year</td><td class="inner-amount">${formatAmount(netProfit)}</td><td></td></tr>`;
+      liHtml += `<tr><td class="bold capital-calc-line"></td><td class="capital-calc-line right">${formatAmount(opCapital + netProfit)}</td><td></td></tr>`;
+      liHtml += `<tr><td style="padding-left: 10px;">Less: Withdrawals</td><td class="inner-amount">(${formatAmount(withdrawals)})</td><td></td></tr>`;
+      liHtml += `<tr><td class="bold">CLOSING CAPITAL</td><td class="capital-line-amount-inner right">${formatAmount(closingCapital)}</td><td class="capital-line-amount-outer right">${formatAmount(closingCapital)}</td></tr>`;
+      if (liabilities.length > 0) {
+          liHtml += `<tr><td class="sub-head" colspan="3" style="padding-top: 20px !important;">OTHER LOAN/LIABLITIES:</td></tr>`;
+          liabilities.forEach(it=>{ liHtml += `<tr><td style="padding-left: 10px;">${escapeHtml(it.name)}</td><td></td><td class="outer-amount">${formatAmount(it.amount)}</td></tr>`; });
+      }
+
+      let aHtml = '';
+      if (fixedAssets.length > 0) {
+          aHtml += `<tr><td class="sub-head" colspan="2">FIXED ASSETS:</td></tr>`;
+          fixedAssets.forEach(it=>{ aHtml += `<tr><td style="padding-left: 10px;">${escapeHtml(it.name)}</td><td class="outer-amount">${formatAmount(it.amount)}</td></tr>`; });
+      }
+      aHtml += `<tr><td class="sub-head" colspan="2" style="padding-top: 20px !important;">CURRENT ASSETS, LOANS & ADVANCES:</td></tr>`;
+      aHtml += `<tr><td style="padding-left: 10px;" class="bold">A) CURRENT ASSETS:</td><td></td></tr>`;
+      aHtml += `<tr><td style="padding-left: 20px;">Stock-in-hand (At Cost)</td><td class="outer-amount">${formatAmount(closingStock)}</td></tr>`;
+      currentAssets.forEach(it=>{ aHtml += `<tr><td style="padding-left: 20px;">${escapeHtml(it.name)}</td><td class="outer-amount">${formatAmount(it.amount)}</td></tr>`; });
+      
+      bsContainer.innerHTML = `
+        <div class="center">
+            <h2 style="margin:0;font-size:1.5rem;" id="p_firm">${document.getElementById('firm').value.toUpperCase()}</h2>
+            <div class="address" id="p_address">${document.getElementById('address').value}</div>
+            <div style="font-weight:700;margin-bottom:16px;font-size:1.2rem;" id="p_title">${titlePrefix} BALANCE SHEET AS ON MARCH 31, ${year}</div>
+        </div>
+        <div class="two-col">
+            <div class="col"><table id="p_liabilities"><thead><tr><th>LIABILITIES</th><th class="right">AMOUNT(Rs.)</th><th class="right">AMOUNT(Rs.)</th></tr></thead><tbody>${liHtml}</tbody></table></div>
+            <div class="col"><table id="p_assets"><thead><tr><th>ASSETS</th><th class="right">AMOUNT(Rs.)</th></tr></thead><tbody>${aHtml}</tbody></table></div>
+        </div>
+        <div id="totals-section" style="border-top: 2px solid #1f2937; margin-top: 5px; padding-top: 0px;">
+            <div class="two-col">
+                <div class="col"><table id="p_liabilities_total"><tbody><tr class="tot"><td class="bold" style="width:75%;" colspan="2">TOTAL (Rs.)</td><td class="outer-amount" style="width:25%;">${formatAmount(liTotal)}</td></tr></tbody></table></div>
+                <div class="col"><table id="p_assets_total"><tbody><tr class="tot"><td class="bold" style="width:70%;">TOTAL (Rs.)</td><td class="outer-amount" style="width:30%;">${formatAmount(assetTotal)}</td></tr></tbody></table></div>
+            </div>
+        </div>
+        <div id="tallyNote" class="tally-fail" style="display:none;"></div>
+        <div class="prepared" id="preparedBy"></div>
+        <div class="signature">
+            <div class="sig-left">
+              <div>PLACE: <span id="p_place">${place.toUpperCase()}</span></div>
+              <div>DATE: <span id="p_date">${dateText}</span></div>
+            </div>
+            <div class="sig-right"><span style="font-size:11px; font-weight: 500;">(For Signature)</span><br>PROPRIETOR<br><span id="p_owner">${propName.toUpperCase()}</span></div>
+        </div>`;
+      
+      const tallyNote = document.getElementById('tallyNote');
+      const difference = Math.abs(liTotal - assetTotal);
+      tallyNote.style.display = (difference > 1) ? 'block' : 'none';
+      tallyNote.textContent = `!! WARNING: BALANCE SHEET DOES NOT TALLY. DIFFERENCE: Rs. ${formatAmount(difference)} !!`;
+      document.getElementById('preparedBy').innerHTML = "Prepared on the basis of information & explanations provided by the proprietor of the firm.<br>Regarding accuracy of data, it is the sole responsibility of the proprietor.";
+  }
+  
+  function renderSheet() {
+      calculatePnL(); // This now updates all totals
+      renderPnLSheet();
+      renderBalanceSheet();
+  }
+
+  document.getElementById('renderBtn').addEventListener('click', renderSheet);
+  document.getElementById('printBtn').addEventListener('click', ()=>{ renderSheet(); window.print(); });
+  document.getElementById('clearBtn').addEventListener('click', ()=>{
+    if (!window.confirm('Do you really want to clear all data?')) return;
+    [liabilities, fixedAssets, currentAssets, indirectExpenses].forEach(arr => arr.length=0);
+    ['opCapital', 'withdrawals', 'openingStock', 'purchases', 'sales', 'stockInHand', 'depreciation'].forEach(id => document.getElementById(id).value=0);
+    renderLists(); renderSheet();
+  });
+  
+  // Initial Data Load
+  liabilities.push({name:'Bank Limit (Secured Loan)', amount:2800000.00});
+  liabilities.push({name:'Unsecured Loan', amount:80000.00});
+  liabilities.push({name:'Sundry Creditors', amount:180000.00});
+  
+  fixedAssets.push({name:'Furniture & Fixtures', amount:645368.00});
+  
+  currentAssets.push({name:'Sundry Debtors/Advances', amount:1480000.00});
+  currentAssets.push({name:'Cash & Bank Balances', amount:423105.93});
+  
+  indirectExpenses.push({name:'Salaries', amount:144000.00});
+  indirectExpenses.push({name:'Bank Interest & Charges', amount:4324.07});
+  indirectExpenses.push({name:'Telephone Expenses', amount:11252.00});
+  indirectExpenses.push({name:'Business Development', amount:65214.00});
+  indirectExpenses.push({name:'Accounting Charges', amount:18000.00});
+  indirectExpenses.push({name:'Travelling Expenses', amount:28335.00});
+  indirectExpenses.push({name:'Insurance Expenses', amount:5301.00});
+  indirectExpenses.push({name:'Shop Expenses', amount:14512.00});
+  indirectExpenses.push({name:'Misc. Expenses', amount:36541.00});
+  
+  window.onload = function() {
+      document.getElementById('statementDate').valueAsDate = new Date();
+      renderLists();
+      renderSheet();
+  }
+</script>
+</body>
+</html>
